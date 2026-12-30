@@ -843,16 +843,10 @@ body.dark .theme-toggle:hover {
   </a>
 </div>
 
-<script>
-  // Тема: settings.json через FolderStore (класс на body вешает сам storage.js)
-  const btn = document.getElementById('themeToggle');
-  btn.addEventListener('click', () => {
-    document.body.classList.toggle('dark');
-    FolderStore.setTheme(document.body.classList.contains('dark') ? 'dark' : 'light');
-  });
-</script>
 <script src="storage.js"></script>
 <script>
+  // Тема: settings.json через FolderStore (класс на body вешает сам storage.js)
+  document.getElementById('themeToggle').addEventListener('click', FolderStore.toggleTheme);
   // Кнопка «Сменить папку» справа от плашки подключения (только на index.html):
   // переносим плашку в центрирующую обёртку и добавляем кнопку.
   FolderStore.whenReady().then(() => {
