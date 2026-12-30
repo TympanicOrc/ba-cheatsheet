@@ -660,7 +660,7 @@ body.dark .btn-timer.active { background: var(--danger); border-color: var(--dan
       <span class="mb-title" id="mobileCrumb">Кастомная заметка</span>
       <button class="btn-icon" id="padBtnMobile" onclick="togglePad()" title="Заметки"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></button>
       <div class="topbar-sep"></div>
-      <button class="btn-icon" id="themeBtnM" onclick="toggleTheme()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+      <button class="btn-icon" id="themeBtnM" onclick="FolderStore.toggleTheme()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
     </div>
 
     <!-- desktop top bar -->
@@ -670,7 +670,7 @@ body.dark .btn-timer.active { background: var(--danger); border-color: var(--dan
         <button class="btn-copy" id="copyBtn" onclick="exportNote()" style="display:none"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Скопировать</button>
         <button class="btn-copy" id="padBtn" onclick="togglePad()" title="Скрачпад"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Скрачпад</button>
         <div class="topbar-sep"></div>
-        <button class="btn-icon" id="themeBtn" onclick="toggleTheme()">
+        <button class="btn-icon" id="themeBtn" onclick="FolderStore.toggleTheme()">
           <svg id="iconMoon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           <svg id="iconSun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
         </button>
@@ -706,11 +706,8 @@ body.dark .btn-timer.active { background: var(--danger); border-color: var(--dan
 <script src="storage.js"></script>
 <script>
 // ══ THEME ══
-function toggleTheme() {
-  document.body.classList.toggle('dark');
-  FolderStore.setTheme(document.body.classList.contains('dark') ? 'dark' : 'light');
-  updateThemeIcons();
-}
+// Класс на body и запись в settings.json — FolderStore.toggleTheme (кнопки выше);
+// иконки синхронизируются по событию 'theme' ниже.
 function updateThemeIcons() {
   const dark = document.body.classList.contains('dark');
   ['iconMoon','iconSun'].forEach((id,i) => {
@@ -742,14 +739,14 @@ function savePad() {
   const wc = val.trim().split(/\s+/).filter(Boolean).length;
   const h = document.getElementById('padHint');
   if (h) h.textContent = wc ? wc + ' сл.' : '';
-  scheduleSave();
+  page.save();
 }
 function clearPad() {
   if (!confirm('Очистить скрачпад?')) return;
   document.getElementById('padTextarea').value = '';
   _doc.scratch = '';
   document.getElementById('padHint').textContent = '';
-  flushSaveNow();
+  page.flushNow();
 }
 function loadPad() {
   const val = _doc.scratch || '';
@@ -863,7 +860,7 @@ let selectedType = '';
 let timerInterval = null, timerSeconds = 0, timerRunning = false;
 // per-task timer storage: { [taskId]: { seconds, running } }
 let taskTimers = {};
-function saveTimers() { scheduleSave(); }
+function saveTimers() { page.save(); }
 function loadTimers() { taskTimers = (typeof _doc.timers === 'object' && _doc.timers) ? _doc.timers : {}; }
 function flushTimerToTask(id) {
   if (!id) return;
@@ -900,11 +897,11 @@ function uid() { return Date.now().toString(36) + Math.random().toString(36).sli
 
 // ══ PERSIST: файл custom.json в подключённой папке (FolderStore, storage.js) ══
 // Сырое состояние страницы (4 раздела), без служебной обёртки — файл = единственный источник истины.
+// Каркас (дебаунс, pagehide, конфликт-резолвер) — в общем модуле (bindPageFile).
 const FILE_NAME = 'custom.json';
-let _saveTimer = null;
 let _doc = { tasks: [], sections: {}, timers: {}, scratch: '' };
 
-function buildDoc() {
+function buildState() {
   _doc.tasks = tasks;
   _doc.sections = sectionStates;
   _doc.timers = taskTimers;
@@ -912,31 +909,32 @@ function buildDoc() {
   _doc.scratch = pad ? pad.value : '';
   return _doc;
 }
-// Автосохранение с дебаунсом ~1 с (не на каждый символ).
-function scheduleSave() {
-  if (!FolderStore.handle) return;
-  if (_saveTimer) clearTimeout(_saveTimer);
-  _saveTimer = setTimeout(flushSave, 1000);
-}
-function flushSave() {
-  if (!_saveTimer) return;
-  _saveTimer = null;
-  if (!FolderStore.handle) return;
-  FolderStore.writeFile(FILE_NAME, JSON.stringify(buildDoc(), null, 2))
-    .catch(e => console.error('custom.json: не удалось сохранить', e));
-}
-function flushSaveNow() {
-  if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; }
-  if (!FolderStore.handle) return;
-  FolderStore.writeFile(FILE_NAME, JSON.stringify(buildDoc(), null, 2))
-    .catch(e => console.error('custom.json: не удалось сохранить', e));
-}
-// Best-effort: не терять последние секунды при закрытии/переходе вкладки.
-window.addEventListener('pagehide', flushSave);
 
-function saveTasks() { scheduleSave(); }
+const page = FolderStore.bindPageFile(FILE_NAME, {
+  build: buildState,
+  apply: raw => {
+    if (raw && typeof raw === 'object') {
+      _doc = {
+        tasks: Array.isArray(raw.tasks) ? raw.tasks : [],
+        sections: (raw.sections && typeof raw.sections === 'object') ? raw.sections : {},
+        timers: (raw.timers && typeof raw.timers === 'object') ? raw.timers : {},
+        scratch: typeof raw.scratch === 'string' ? raw.scratch : ''
+      };
+    }
+    loadTasks();
+    loadSections();
+    loadTimers();
+    loadPad();
+    renderLeftPanel();
+    if (tasks.length > 0) {
+      activateTask(tasks[0].id);
+    } else {
+      renderCenter();
+    }
+  }
+});
+
 function loadTasks() { tasks = Array.isArray(_doc.tasks) ? _doc.tasks : []; }
-function saveSections() { scheduleSave(); }
 function loadSections() { sectionStates = (typeof _doc.sections === 'object' && _doc.sections) ? _doc.sections : {}; }
 function getSectionState(taskId, key) {
   if (!sectionStates[taskId]) sectionStates[taskId] = {};
@@ -946,7 +944,7 @@ function getSectionState(taskId, key) {
 function toggleSection(taskId, key) {
   if (!sectionStates[taskId]) sectionStates[taskId] = {};
   sectionStates[taskId][key] = !getSectionState(taskId, key);
-  saveSections();
+  page.save();
   // toggle DOM directly — no full re-render needed
   const body = document.querySelector(`.section-body[data-key="${key}"]`);
   const divider = document.querySelector(`.section-divider[data-key="${key}"]`);
@@ -955,41 +953,9 @@ function toggleSection(taskId, key) {
 }
 
 // ══ INIT ══
-async function loadAllFromDisk() {
-  if (!FolderStore.handle) return; // папка не подключена — без файла
-  try {
-    const f = await FolderStore.readFile(FILE_NAME);
-    const d = JSON.parse(f.text);
-    if (d && typeof d === 'object') {
-      _doc = {
-        tasks: Array.isArray(d.tasks) ? d.tasks : [],
-        sections: (d.sections && typeof d.sections === 'object') ? d.sections : {},
-        timers: (d.timers && typeof d.timers === 'object') ? d.timers : {},
-        scratch: typeof d.scratch === 'string' ? d.scratch : ''
-      };
-    }
-  } catch {} // файла нет или он битый
-}
-document.addEventListener('DOMContentLoaded', async () => {
-  await FolderStore.whenReady();
-  // Внешнее изменение файла: «перечитать» — пересобрать страницу из файла,
-  // «перезаписать» — сразу записать текущее состояние страницы поверх.
-  FolderStore.setConflictResolver(FILE_NAME, {
-    reload: () => location.reload(),
-    overwrite: flushSaveNow
-  });
-  await loadAllFromDisk();
-  loadTasks();
-  loadSections();
-  loadTimers();
-  loadPad();
-  renderLeftPanel();
-  if (tasks.length > 0) {
-    activateTask(tasks[0].id);
-  } else {
-    renderCenter();
-  }
-});
+// Загрузка/применение — в apply() фабрики; старт (whenReady + конфликт-резолвер
+// «перечитать» = перезагрузка, «перезаписать» = flushNow) — page.start().
+page.start();
 
 // ══ LEFT PANEL ══
 function setFilter(f) {
@@ -1121,7 +1087,7 @@ function createTask() {
     notes: '', outcome: null, createdAt: Date.now()
   };
   tasks.unshift(task);
-  saveTasks();
+  page.save();
   setupMode = false;
   activateTask(task.id);
 }
@@ -1412,12 +1378,12 @@ function renderWorkView(task) {
 // ══ TASK ACTIONS ══
 function setStatus(taskId, val) {
   const t = tasks.find(t=>t.id===taskId);
-  if (t) { t.status = val; saveTasks(); renderLeftPanel(); renderCenter(); }
+  if (t) { t.status = val; page.save(); renderLeftPanel(); renderCenter(); }
 }
 
 function renameTask(taskId, val) {
   const t = tasks.find(t=>t.id===taskId);
-  if (t) { t.name = val; saveTasks(); renderLeftPanel(); }
+  if (t) { t.name = val; page.save(); renderLeftPanel(); }
 }
 
 function duplicateTask(taskId) {
@@ -1433,7 +1399,7 @@ function duplicateTask(taskId) {
   copy.criteria = []; copy.decisions = []; copy.risks = [];
   copy.tails = []; copy.deps = []; copy.notes = '';
   tasks.unshift(copy);
-  saveTasks();
+  page.save();
   activateTask(copy.id);
   showToast('Задача продублирована');
 }
@@ -1442,7 +1408,9 @@ function deleteTask(taskId) {
   const t = tasks.find(t=>t.id===taskId);
   if (!confirm(`Удалить задачу "${t?.name}"?`)) return;
   tasks = tasks.filter(t=>t.id!==taskId);
-  saveTasks();
+  delete sectionStates[taskId]; // файл 1-в-1 с экраном: висячих ключей не оставляем
+  delete taskTimers[taskId];
+  page.save();
   activeId = tasks.length ? tasks[0].id : null;
   setupMode = false;
   renderLeftPanel();
@@ -1450,11 +1418,12 @@ function deleteTask(taskId) {
 }
 
 function clearDoneTasks() {
-  const count = tasks.filter(t=>t.status==='done').length;
-  if (!count) { showToast('Нет закрытых задач'); return; }
-  if (!confirm(`Удалить ${count} закрытых задач?`)) return;
+  const removed = tasks.filter(t=>t.status==='done');
+  if (!removed.length) { showToast('Нет закрытых задач'); return; }
+  if (!confirm(`Удалить ${removed.length} закрытых задач?`)) return;
   tasks = tasks.filter(t=>t.status!=='done');
-  saveTasks();
+  removed.forEach(t => { delete sectionStates[t.id]; delete taskTimers[t.id]; }); // файл 1-в-1 с экраном
+  page.save();
   if (!tasks.find(t=>t.id===activeId)) { activeId = tasks.length ? tasks[0].id : null; }
   renderLeftPanel();
   renderCenter();
@@ -1463,8 +1432,13 @@ function clearDoneTasks() {
 function clearAllTasks() {
   if (!tasks.length) return;
   if (!confirm(`Удалить все ${tasks.length} задач? Это нельзя отменить.`)) return;
+  if (page.hasConflict()) {
+    alert('Сначала разрешите конфликт: файл custom.json изменён вне страницы (см. жёлтую панель сверху).');
+    return;
+  }
   tasks = []; activeId = null; setupMode = false;
-  saveTasks();
+  sectionStates = {}; taskTimers = {}; // файл 1-в-1 с экраном
+  page.save();
   renderLeftPanel();
   renderCenter();
 }
@@ -1473,23 +1447,23 @@ function clearAllTasks() {
 function toggleQ(taskId, qId) {
   const t = tasks.find(t=>t.id===taskId);
   const q = t?.questions.find(q=>q.id===qId);
-  if (q) { q.done = !q.done; saveTasks(); renderCenter(); renderLeftPanel(); }
+  if (q) { q.done = !q.done; page.save(); renderCenter(); renderLeftPanel(); }
 }
 function updateAnswer(taskId, qId, val) {
   const t = tasks.find(t=>t.id===taskId);
   const q = t?.questions.find(q=>q.id===qId);
-  if (q) { q.answer = val; saveTasks(); }
+  if (q) { q.answer = val; page.save(); }
 }
 function deleteQ(taskId, qId) {
   const t = tasks.find(t=>t.id===taskId);
-  if (t) { t.questions = t.questions.filter(q=>q.id!==qId); saveTasks(); renderCenter(); }
+  if (t) { t.questions = t.questions.filter(q=>q.id!==qId); page.save(); renderCenter(); }
 }
 function addQ(taskId) {
   const input = document.getElementById('addQInput_'+taskId);
   const val = input?.value.trim();
   if (!val) return;
   const t = tasks.find(t=>t.id===taskId);
-  if (t) { t.questions.push({id:uid(),text:val,answer:'',done:false,custom:true}); saveTasks(); renderCenter(); }
+  if (t) { t.questions.push({id:uid(),text:val,answer:'',done:false,custom:true}); page.save(); renderCenter(); }
   setTimeout(() => { const el = document.getElementById('addQInput_'+taskId); if(el) el.focus(); }, 50);
 }
 
@@ -1499,34 +1473,34 @@ function addItem(taskId, field, inputId) {
   const val = input?.value.trim();
   if (!val) return;
   const t = tasks.find(t=>t.id===taskId);
-  if (t) { t[field].push({id:uid(), text:val}); saveTasks(); renderCenter(); }
+  if (t) { t[field].push({id:uid(), text:val}); page.save(); renderCenter(); }
   setTimeout(() => { const el = document.getElementById(inputId); if(el) el.focus(); }, 50);
 }
 function deleteItem(taskId, field, itemId) {
   const t = tasks.find(t=>t.id===taskId);
-  if (t) { t[field] = t[field].filter(i=>i.id!==itemId); saveTasks(); renderCenter(); }
+  if (t) { t[field] = t[field].filter(i=>i.id!==itemId); page.save(); renderCenter(); }
 }
 
 // ── TAILS ──
 function addTail(taskId) {
   const t = tasks.find(t=>t.id===taskId);
-  if (t) { t.tails.push({id:uid(),who:'',what:'',when:''}); saveTasks(); renderCenter(); }
+  if (t) { t.tails.push({id:uid(),who:'',what:'',when:''}); page.save(); renderCenter(); }
   setTimeout(() => { const rows = document.querySelectorAll('.tail-who'); if(rows.length) rows[rows.length-1].focus(); }, 50);
 }
 function updateTail(taskId, tailId, field, val) {
   const t = tasks.find(t=>t.id===taskId);
   const tl = t?.tails.find(tl=>tl.id===tailId);
-  if (tl) { tl[field] = val; saveTasks(); }
+  if (tl) { tl[field] = val; page.save(); }
 }
 function deleteTail(taskId, tailId) {
   const t = tasks.find(t=>t.id===taskId);
-  if (t) { t.tails = t.tails.filter(tl=>tl.id!==tailId); saveTasks(); renderCenter(); }
+  if (t) { t.tails = t.tails.filter(tl=>tl.id!==tailId); page.save(); renderCenter(); }
 }
 
 // ── NOTES ──
 function updateNotes(taskId, val) {
   const t = tasks.find(t=>t.id===taskId);
-  if (t) { t.notes = val; saveTasks(); }
+  if (t) { t.notes = val; page.save(); }
 }
 
 // ══ TIMER ══
