@@ -618,11 +618,8 @@
 
 <script src="storage.js"></script>
 <script>
-  // Theme: settings.json через FolderStore (класс на body вешает сам storage.js)
-  document.getElementById('themeBtn').addEventListener('click', () => {
-    document.body.classList.toggle('dark');
-    FolderStore.setTheme(document.body.classList.contains('dark') ? 'dark' : 'light');
-  });
+  // Тема: settings.json через FolderStore (класс на body вешает сам storage.js)
+  document.getElementById('themeBtn').addEventListener('click', FolderStore.toggleTheme);
 
   let tasks = [];
   let timerInterval = null;
@@ -633,33 +630,21 @@
   // ══ PERSIST: файл grooming.json в подключённой папке (FolderStore, storage.js) ══
   // Сырое состояние страницы, без служебной обёртки — файл = единственный источник истины.
   // В оригинале страница ничего не сохраняла — сохранение добавлено (тикет 10).
+  // Каркас (дебаунс, pagehide, конфликт-резолвер) — в общем модуле (bindPageFile).
   const FILE_NAME = 'grooming.json';
-  let saveTimer = null;
 
-  async function loadState() {
-    if (!FolderStore.handle) return null; // папка не подключена — без файла
-    try {
-      const f = await FolderStore.readFile(FILE_NAME);
-      const parsed = JSON.parse(f.text);
-      return (parsed && typeof parsed === 'object') ? parsed : null;
-    } catch { return null; } // файла нет или он битый
-  }
-
-  // Автосохранение с дебаунсом ~1 с (не на каждое нажатие).
-  function saveState() {
-    if (!FolderStore.handle) return;
-    if (saveTimer) clearTimeout(saveTimer);
-    saveTimer = setTimeout(flushSave, 1000);
-  }
-  function flushSaveNow() {
-    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
-    if (!FolderStore.handle) return;
-    FolderStore.writeFile(FILE_NAME, JSON.stringify({ tasks, activeTaskId, timerSeconds }, null, 2))
-      .catch(e => console.error('grooming.json: не удалось сохранить', e));
-  }
-  function flushSave() { if (saveTimer) flushSaveNow(); }
-  // Best-effort: не терять последние секунды при закрытии/переходе вкладки.
-  window.addEventListener('pagehide', flushSave);
+  const page = FolderStore.bindPageFile(FILE_NAME, {
+    build: () => ({ tasks, activeTaskId, timerSeconds }),
+    apply: raw => {
+      if (raw && typeof raw === 'object') {
+        tasks = Array.isArray(raw.tasks) ? raw.tasks : [];
+        activeTaskId = (raw.activeTaskId && tasks.some(t => t.id === raw.activeTaskId)) ? raw.activeTaskId : null;
+        timerSeconds = Number.isFinite(raw.timerSeconds) ? raw.timerSeconds : 0;
+        updateTimerDisplay();
+      }
+      render();
+    }
+  });
 
   function uid() { return Date.now() + Math.random().toString(36).slice(2); }
 
@@ -671,14 +656,14 @@
     } else {
       timerRunning = true;
       btn.textContent = 'Стоп'; btn.classList.add('active');
-      timerInterval = setInterval(() => { timerSeconds++; saveState(); updateTimerDisplay(); }, 1000);
+      timerInterval = setInterval(() => { timerSeconds++; page.save(); updateTimerDisplay(); }, 1000);
     }
   }
   function resetTimer() {
     clearInterval(timerInterval); timerRunning = false; timerSeconds = 0;
     const btn = document.getElementById('timerBtn');
     if (btn) { btn.textContent = '▶ Старт'; btn.classList.remove('active'); }
-    saveState(); updateTimerDisplay();
+    page.save(); updateTimerDisplay();
   }
   function updateTimerDisplay() {
     const m = Math.floor(timerSeconds/60).toString().padStart(2,'0');
@@ -704,13 +689,13 @@
     input.value = '';
     activeTaskId = task.id;
     render();
-    saveState();
+    page.save();
   }
 
   function toggleTask(id) {
     activeTaskId = activeTaskId === id ? null : id;
     render();
-    saveState();
+    page.save();
   }
 
   function deleteTask(id) {
@@ -719,22 +704,22 @@
     tasks = tasks.filter(t => t.id !== id);
     if (activeTaskId === id) activeTaskId = null;
     render();
-    saveState();
+    page.save();
   }
 
-  function updateTaskName(id, val) { tasks.find(t=>t.id===id).name = val; saveState(); }
+  function updateTaskName(id, val) { tasks.find(t=>t.id===id).name = val; page.save(); }
 
   function updateTaskField(id, field, val) {
     tasks.find(t=>t.id===id)[field] = val;
     if (field === 'outcome') render();
-    saveState();
+    page.save();
   }
 
   function updatePriority(id, select) {
     const val = select.value;
     tasks.find(t=>t.id===id).priority = val;
     select.className = `meta-select priority-select-${val}`;
-    saveState();
+    page.save();
   }
 
   // ── КРИТЕРИИ ──
@@ -745,13 +730,13 @@
     tasks.find(t=>t.id===id).criteria.push({ id: uid(), text: val });
     input.value = '';
     renderTaskCard(id);
-    saveState();
+    page.save();
   }
   function deleteCriteria(taskId, cId) {
     const t = tasks.find(t=>t.id===taskId);
     t.criteria = t.criteria.filter(c=>c.id!==cId);
     renderTaskCard(taskId);
-    saveState();
+    page.save();
   }
 
   // ── Q&A ──
@@ -762,24 +747,24 @@
     tasks.find(t=>t.id===id).qas.push({ id: uid(), question: val, answer: '', done: false });
     input.value = '';
     renderTaskCard(id);
-    saveState();
+    page.save();
   }
   function toggleQA(taskId, qaId) {
     const qa = tasks.find(t=>t.id===taskId).qas.find(q=>q.id===qaId);
     if (qa) qa.done = !qa.done;
     renderTaskCard(taskId);
-    saveState();
+    page.save();
   }
   function updateQAAnswer(taskId, qaId, val) {
     const qa = tasks.find(t=>t.id===taskId).qas.find(q=>q.id===qaId);
     if (qa) qa.answer = val;
-    saveState();
+    page.save();
   }
   function deleteQA(taskId, qaId) {
     const t = tasks.find(t=>t.id===taskId);
     t.qas = t.qas.filter(q=>q.id!==qaId);
     renderTaskCard(taskId);
-    saveState();
+    page.save();
   }
 
   // ── РЕШЕНИЯ ──
@@ -790,13 +775,13 @@
     tasks.find(t=>t.id===id).decisions.push({ id: uid(), text: val });
     input.value = '';
     renderTaskCard(id);
-    saveState();
+    page.save();
   }
   function deleteDecision(taskId, dId) {
     const t = tasks.find(t=>t.id===taskId);
     t.decisions = t.decisions.filter(d=>d.id!==dId);
     renderTaskCard(taskId);
-    saveState();
+    page.save();
   }
 
   // ── ХВОСТЫ ──
@@ -811,20 +796,20 @@
   function updateTail(taskId, tailId, field, val) {
     const tail = tasks.find(t=>t.id===taskId).tails.find(tl=>tl.id===tailId);
     if (tail) tail[field] = val;
-    saveState();
+    page.save();
   }
   function deleteTail(taskId, tailId) {
     const t = tasks.find(t=>t.id===taskId);
     t.tails = t.tails.filter(tl=>tl.id!==tailId);
     renderTaskCard(taskId);
-    saveState();
+    page.save();
   }
 
   function setOutcome(taskId, outcome) {
     const t = tasks.find(t=>t.id===taskId);
     t.outcome = t.outcome === outcome ? null : outcome;
     render();
-    saveState();
+    page.save();
   }
 
   // ── RENDER HELPERS ──
@@ -982,7 +967,7 @@
         <div>
           <div class="section-divider"><div class="section-label">Заметки</div><div class="section-line"></div></div>
           <textarea class="notes-textarea" placeholder="Свободные заметки — контекст, ссылки, технические детали..."
-            oninput="tasks.find(t=>t.id==='${t.id}').notes=this.value; saveState()">${escHtml(t.notes)}</textarea>
+            oninput="tasks.find(t=>t.id==='${t.id}').notes=this.value; page.save()">${escHtml(t.notes)}</textarea>
         </div>
 
         <div class="outcome-section">
@@ -1014,23 +999,7 @@
     list.innerHTML = tasks.map(t => t.id===activeTaskId ? renderCard(t) : renderStrip(t)).join('');
   }
 
-  (async function start() {
-    await FolderStore.whenReady();
-    // Внешнее изменение файла: «перечитать» — пересобрать страницу из файла,
-    // «перезаписать» — сразу записать текущее состояние страницы поверх.
-    FolderStore.setConflictResolver(FILE_NAME, {
-      reload: () => location.reload(),
-      overwrite: flushSaveNow
-    });
-    const s = await loadState();
-    if (s) {
-      tasks = Array.isArray(s.tasks) ? s.tasks : [];
-      activeTaskId = (s.activeTaskId && tasks.some(t => t.id === s.activeTaskId)) ? s.activeTaskId : null;
-      timerSeconds = Number.isFinite(s.timerSeconds) ? s.timerSeconds : 0;
-      updateTimerDisplay();
-    }
-    render();
-  })();
+  page.start();
 
   // ── ЭКСПОРТ ──
   const STATUS_MAP = { ready: 'Готова к разработке', meeting: 'Нужна встреча', backlog: 'Вернуть в бэклог' };
