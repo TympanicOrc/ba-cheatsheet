@@ -303,13 +303,10 @@ code { font-family: 'SF Mono', ui-monospace, Menlo, monospace; font-size: 12.5px
   </main>
 </div>
 
+<script src="storage.js"></script>
 <script>
   // Тема: settings.json через FolderStore (класс на body вешает сам storage.js)
-  const tg = document.getElementById('themeToggle');
-  tg.addEventListener('click', () => {
-    document.body.classList.toggle('dark');
-    FolderStore.setTheme(document.body.classList.contains('dark') ? 'dark' : 'light');
-  });
+  document.getElementById('themeToggle').addEventListener('click', FolderStore.toggleTheme);
 
   const links = [...document.querySelectorAll('.toc a[href^="#"]')];
   const sections = links.map(a => document.getElementById(a.getAttribute('href').slice(1))).filter(Boolean);
@@ -322,6 +319,5 @@ code { font-family: 'SF Mono', ui-monospace, Menlo, monospace; font-size: 12.5px
   }, { rootMargin: '-10% 0px -80% 0px' });
   sections.forEach(s => obs.observe(s));
 </script>
-<script src="storage.js"></script>
 </body>
 </html>
