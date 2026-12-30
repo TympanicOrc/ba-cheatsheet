@@ -856,35 +856,18 @@ body.dark .custom-question-item { background: rgba(217,119,6,0.12); border-color
 
   // Хранение: файл problem.json в подключённой папке (FolderStore, storage.js).
   // Сырое состояние страницы, без служебной обёртки — файл = единственный источник истины.
+  // Каркас (дебаунс, pagehide, конфликт-резолвер) — в общем модуле (bindPageFile).
   const FILE_NAME = 'problem.json';
   let state = {};
   let timerInterval = null, timerSeconds = 0, timerRunning = false;
-  let saveTimer = null;
 
-  async function loadState() {
-    if (!FolderStore.handle) return {}; // папка не подключена — без файла
-    try {
-      const f = await FolderStore.readFile(FILE_NAME);
-      const parsed = JSON.parse(f.text);
-      return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
-    } catch { return {}; } // файла нет или он битый
-  }
-
-  // Автосохранение с дебаунсом ~1 с (не на каждый символ).
-  function saveState() {
-    if (!FolderStore.handle) return;
-    if (saveTimer) clearTimeout(saveTimer);
-    saveTimer = setTimeout(flushSave, 1000);
-  }
-  function flushSaveNow() {
-    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
-    if (!FolderStore.handle) return;
-    FolderStore.writeFile(FILE_NAME, JSON.stringify(state, null, 2))
-      .catch(e => console.error('problem.json: не удалось сохранить', e));
-  }
-  function flushSave() { if (saveTimer) flushSaveNow(); }
-  // Best-effort: не терять последние секунды при закрытии/переходе вкладки.
-  window.addEventListener('pagehide', flushSave);
+  const page = FolderStore.bindPageFile(FILE_NAME, {
+    build: () => state,
+    apply: raw => {
+      state = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+      init();
+    }
+  });
 
   function init() {
     for (let i = 1; i <= TOTAL_STEPS; i++) {
@@ -902,7 +885,7 @@ body.dark .custom-question-item { background: rgba(217,119,6,0.12); border-color
         }
       });
       document.getElementById(`notes-${i}`).addEventListener('input', function() {
-        state[`notes_${i}`] = this.value; saveState(); updateSummary();
+        state[`notes_${i}`] = this.value; page.save(); updateSummary();
       });
     }
     if (state.priority) setPriority(state.priority, true);
@@ -931,7 +914,7 @@ body.dark .custom-question-item { background: rgba(217,119,6,0.12); border-color
     wrap.classList.toggle('asked-wrap', el.classList.contains('asked'));
     el.querySelector('.question-check').textContent = el.classList.contains('asked') ? '✓' : '';
     state[`q_${step}_${idx}`] = el.classList.contains('asked');
-    saveState(); updateQProgress(parseInt(step));
+    page.save(); updateQProgress(parseInt(step));
   }
 
   function toggleHint(e, btn) {
@@ -957,7 +940,7 @@ body.dark .custom-question-item { background: rgba(217,119,6,0.12); border-color
     if (done) { card.classList.add('completed'); card.classList.remove('open'); numText.textContent = '✓'; }
     else { card.classList.remove('completed'); numText.textContent = n; }
     state[`step_${n}_done`] = done;
-    saveState(); updateProgress();
+    page.save(); updateProgress();
   }
 
   function updateProgress() {
@@ -973,7 +956,7 @@ body.dark .custom-question-item { background: rgba(217,119,6,0.12); border-color
       const timeStr = timerSeconds > 0 ? `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}` : 'не отслеживалось';
       document.getElementById('resolutionTime').textContent = timeStr;
       document.getElementById('resolutionBanner').classList.add('visible');
-      state.resolutionTime = timeStr; saveState();
+      state.resolutionTime = timeStr; page.save();
     } else {
       document.getElementById('resolutionBanner').classList.remove('visible');
     }
@@ -1003,12 +986,12 @@ body.dark .custom-question-item { background: rgba(217,119,6,0.12); border-color
     const card = document.getElementById('priorityCard');
     if (btn.classList.contains('selected') && !silent) {
       btn.classList.remove('selected'); card.className = 'priority-card';
-      state.priority = null; saveState(); return;
+      state.priority = null; page.save(); return;
     }
     ['p1','p2','p3'].forEach(lvl => document.getElementById(`prio-${lvl}`).classList.remove('selected'));
     btn.classList.add('selected');
     card.className = `priority-card prio-${p}`;
-    if (!silent) { state.priority = p; saveState(); if (p === 'p1' && !timerRunning) toggleTimer(); }
+    if (!silent) { state.priority = p; page.save(); if (p === 'p1' && !timerRunning) toggleTimer(); }
   }
 
   function toggleParticipant(tag) {
@@ -1033,7 +1016,7 @@ body.dark .custom-question-item { background: rgba(217,119,6,0.12); border-color
   }
   function saveParticipants() {
     state.participants = Array.from(document.querySelectorAll('.participant-tag.active')).map(t => t.dataset.name);
-    saveState();
+    page.save();
   }
 
   function toggleTimer() {
@@ -1045,12 +1028,12 @@ body.dark .custom-question-item { background: rgba(217,119,6,0.12); border-color
       timerRunning = true;
       document.getElementById('timerBtn').textContent = 'Стоп';
       document.getElementById('timerBtn').classList.add('active');
-      timerInterval = setInterval(() => { timerSeconds++; state.timerSeconds = timerSeconds; saveState(); updateTimerDisplay(); }, 1000);
+      timerInterval = setInterval(() => { timerSeconds++; state.timerSeconds = timerSeconds; page.save(); updateTimerDisplay(); }, 1000);
     }
   }
   function resetTimer() {
     clearInterval(timerInterval); timerRunning = false; timerSeconds = 0;
-    state.timerSeconds = 0; saveState(); updateTimerDisplay();
+    state.timerSeconds = 0; page.save(); updateTimerDisplay();
     document.getElementById('timerBtn').textContent = 'Старт';
     document.getElementById('timerBtn').classList.remove('active');
   }
@@ -1155,36 +1138,19 @@ body.dark .custom-question-item { background: rgba(217,119,6,0.12); border-color
   }
   async function resetAll() {
     if (!confirm('Сбросить все данные инцидента?')) return;
-    if (FolderStore.hasConflict(FILE_NAME)) {
+    if (page.hasConflict()) {
       alert('Сначала разрешите конфликт: файл problem.json изменён вне страницы (см. жёлтую панель сверху).');
       return;
     }
     state = {};
-    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
-    if (FolderStore.handle) {
-      try { await FolderStore.writeFile(FILE_NAME, '{}'); }
-      catch (e) { console.error('problem.json: не удалось очистить', e); }
-    }
+    await page.flushNow(); // ждём запись '{}' в файл, иначе reload прервёт её
     location.reload();
   }
 
-  // Theme: settings.json через FolderStore (класс на body вешает сам storage.js)
-  document.getElementById('themeBtn').addEventListener('click', () => {
-    document.body.classList.toggle('dark');
-    FolderStore.setTheme(document.body.classList.contains('dark') ? 'dark' : 'light');
-  });
+  // Тема: settings.json через FolderStore (класс на body вешает сам storage.js)
+  document.getElementById('themeBtn').addEventListener('click', FolderStore.toggleTheme);
 
-  (async function start() {
-    await FolderStore.whenReady();
-    // Внешнее изменение файла: «перечитать» — пересобрать страницу из файла,
-    // «перезаписать» — сразу записать текущее состояние страницы поверх.
-    FolderStore.setConflictResolver(FILE_NAME, {
-      reload: () => location.reload(),
-      overwrite: flushSaveNow
-    });
-    state = await loadState();
-    init();
-  })();
+  page.start();
 </script>
 <script src="docs.js"></script>
 <script>initDocs('problem')</script>
