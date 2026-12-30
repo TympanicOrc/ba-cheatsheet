@@ -771,7 +771,7 @@
           <button onclick="closeMenus();downloadMd()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Скачать .md</button>
         </div>
       </div>
-      <button class="btn btn-outline" id="themeBtn" onclick="toggleTheme()" style="width:36px;height:36px;padding:0;font-size:16px;display:flex;align-items:center;justify-content:center"><span id="themeBtnIcon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span><span class="btn-mobile-label">Тёмная тема</span></button>
+      <button class="btn btn-outline" id="themeBtn" style="width:36px;height:36px;padding:0;font-size:16px;display:flex;align-items:center;justify-content:center"><span id="themeBtnIcon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span><span class="btn-mobile-label">Тёмная тема</span></button>
     </div>
   </div>
 </div>
@@ -1023,9 +1023,8 @@
 // ── ХРАНЕНИЕ: файл kanban.json в подключённой папке (FolderStore, storage.js) ──
 // Сырое состояние доски, без служебной обёртки — файл = единственный источник истины.
 const FILE_NAME = 'kanban.json';
-let _saveTimer = null;
 
-function buildData() {
+function buildState() {
   const data = {
     feat: document.getElementById('featName').value,
     stk:  document.getElementById('stakeholder').value,
@@ -1044,27 +1043,27 @@ function buildData() {
   return data;
 }
 
-// Автосохранение с дебаунсом ~1 с (не на каждый символ).
-function save() {
-  if (!FolderStore.handle) return;
-  if (_saveTimer) clearTimeout(_saveTimer);
-  _saveTimer = setTimeout(flushSave, 1000);
-}
-function flushSave() {
-  if (!_saveTimer) return;
-  _saveTimer = null;
-  if (!FolderStore.handle) return;
-  FolderStore.writeFile(FILE_NAME, JSON.stringify(buildData(), null, 2))
-    .catch(e => console.error('kanban.json: не удалось сохранить', e));
-}
-function flushSaveNow() {
-  if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; }
-  if (!FolderStore.handle) return;
-  FolderStore.writeFile(FILE_NAME, JSON.stringify(buildData(), null, 2))
-    .catch(e => console.error('kanban.json: не удалось сохранить', e));
-}
-// Best-effort: не терять последние секунды при закрытии/переходе вкладки.
-window.addEventListener('pagehide', flushSave);
+// Каркас (дебаунс, pagehide, конфликт-резолвер) — в общем модуле (bindPageFile).
+const page = FolderStore.bindPageFile(FILE_NAME, {
+  build: buildState,
+  apply: raw => {
+    if (!raw || typeof raw !== 'object') return;
+    document.getElementById('featName').value = raw.feat || '';
+    document.getElementById('stakeholder').value = raw.stk || '';
+    seconds = raw.seconds || 0; updateTimer();
+    Object.entries(raw.fields || {}).forEach(([id, val]) => {
+      const el = document.getElementById(id);
+      if (el) { el.value = val; el.classList.toggle('has-content', !!val.trim()); }
+    });
+    for (let i = 1; i <= 5; i++) {
+      (raw.custom?.[i] || []).forEach(f => {
+        customFields[i].push({ id: f.id, label: f.label });
+        addCustomField(i, f.label, f.value, f.id);
+      });
+    }
+    for (let i = 1; i <= 5; i++) updateCounter(i);
+  }
+});
 
 // ── ТАЙМЕР ──
 let seconds = 0, running = false, interval = null;
@@ -1074,7 +1073,7 @@ function toggleTimer() {
     clearInterval(interval); running = false;
     document.getElementById('timerBtn').textContent = 'Старт';
   } else {
-    interval = setInterval(() => { seconds++; updateTimer(); save(); }, 1000);
+    interval = setInterval(() => { seconds++; updateTimer(); page.save(); }, 1000);
     running = true;
     document.getElementById('timerBtn').textContent = 'Пауза';
   }
@@ -1084,6 +1083,7 @@ function resetTimer() {
   clearInterval(interval); running = false; seconds = 0;
   document.getElementById('timerBtn').textContent = 'Старт';
   updateTimer();
+  page.save(); // сброс фиксируется в kanban.json (паритет с остальными страницами)
 }
 
 function updateTimer() {
@@ -1149,10 +1149,10 @@ function addCustomField(col, labelText, value, id) {
   if (!labelText) {
     customFields[col].push({id: fieldId, label});
     if (input) input.value = '';
-    save();
+    page.save();
   }
   updateCounter(col);
-  div.querySelector('textarea').addEventListener('input', () => save());
+  div.querySelector('textarea').addEventListener('input', () => page.save());
 }
 
 function removeCustomField(col, fieldId) {
@@ -1160,14 +1160,14 @@ function removeCustomField(col, fieldId) {
   const el = container.querySelector(`[data-id="${fieldId}"]`);
   if (el) el.remove();
   customFields[col] = customFields[col].filter(f => f.id !== fieldId);
-  save(); updateCounter(col);
+  page.save(); updateCounter(col);
 }
 
 // ── ПОЛЯ ──
 function onInput(el, col) {
   el.classList.toggle('has-content', !!el.value.trim());
   if (col) updateCounter(col);
-  save();
+  page.save();
 }
 
 // ── КОПИРОВАНИЕ ──
@@ -1277,6 +1277,10 @@ function fallback(text) {
 
 function clearBoard() {
   if (!confirm('Очистить всю доску? Все данные встречи будут удалены.')) return;
+  if (page.hasConflict()) {
+    alert('Сначала разрешите конфликт: файл kanban.json изменён вне страницы (см. жёлтую панель сверху).');
+    return;
+  }
 
   document.getElementById('featName').value = '';
   document.getElementById('stakeholder').value = '';
@@ -1296,7 +1300,7 @@ function clearBoard() {
   resetTimer();
 
   // записываем очищенное состояние в файл (без дебаунса)
-  flushSaveNow();
+  page.flushNow();
 
   document.getElementById('progressFill').style.width = '0%';
   document.getElementById('progressFill').className = 'progress-fill';
@@ -1311,57 +1315,21 @@ function toast(msg) {
   setTimeout(() => el.classList.remove('show'), 2000);
 }
 
-// ── Загрузка из kanban.json ──
-async function load() {
-  if (!FolderStore.handle) return; // папка не подключена — без файла
-  try {
-    const f = await FolderStore.readFile(FILE_NAME);
-    const d = JSON.parse(f.text);
-    if (!d || typeof d !== 'object') return;
-    document.getElementById('featName').value = d.feat || '';
-    document.getElementById('stakeholder').value = d.stk || '';
-    seconds = d.seconds || 0; updateTimer();
-    Object.entries(d.fields||{}).forEach(([id,val]) => {
-      const el = document.getElementById(id);
-      if (el) { el.value=val; el.classList.toggle('has-content',!!val.trim()); }
-    });
-    for (let i = 1; i <= 5; i++) {
-      (d.custom?.[i] || []).forEach(f => {
-        customFields[i].push({id: f.id, label: f.label});
-        addCustomField(i, f.label, f.value, f.id);
-      });
-      updateCounter(i);
-    }
-  } catch(e) {} // файла нет или он битый
-}
+// Загрузка из kanban.json — в apply() фабрики (page.start() ниже).
 
-(async function start() {
-  await FolderStore.whenReady();
-  // Внешнее изменение файла: «перечитать» — пересобрать доску из файла,
-  // «перезаписать» — сразу записать текущее состояние доски поверх.
-  FolderStore.setConflictResolver(FILE_NAME, {
-    reload: () => location.reload(),
-    overwrite: flushSaveNow
-  });
-  await load();
-  for (let i = 1; i <= 5; i++) updateCounter(i);
-})();
+page.start();
 
 const MOON_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
 const SUN_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
-function toggleTheme() {
-  document.body.classList.toggle('dark');
-  const isDark = document.body.classList.contains('dark');
-  document.getElementById('themeBtnIcon').innerHTML = isDark ? SUN_SVG : MOON_SVG;
-  FolderStore.setTheme(isDark ? 'dark' : 'light');
-}
-// Тема из settings.json: storage.js вешает класс на body сам — здесь синхронизируем иконку
+// Тема: settings.json через FolderStore.toggleTheme (класс на body вешает сам модуль)
+document.getElementById('themeBtn').addEventListener('click', FolderStore.toggleTheme);
+// Иконку синхронизируем по событию 'theme' (и при загрузке темы, и при переключении)
 FolderStore.on('theme', ({ theme }) => {
-  if (theme === 'dark') document.getElementById('themeBtnIcon').innerHTML = SUN_SVG;
+  document.getElementById('themeBtnIcon').innerHTML = theme === 'dark' ? SUN_SVG : MOON_SVG;
 });
 
-document.getElementById('featName').addEventListener('input', save);
-document.getElementById('stakeholder').addEventListener('input', save);
+document.getElementById('featName').addEventListener('input', page.save);
+document.getElementById('stakeholder').addEventListener('input', page.save);
 
 // ── МЕНЮ ШАПКИ (мобильная версия) ──
 function toggleTopbarMenu() {
@@ -1426,6 +1394,6 @@ window.addEventListener('resize', updateColNav);
 updateColNav();
 </script>
 <script src="docs.js"></script>
-<script>initDocs('requirements')</script>
+<script>initDocs('kanban')</script>
 </body>
 </html>
