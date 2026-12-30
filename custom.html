@@ -234,44 +234,6 @@ body.dark #themeBtn:hover, body.dark #themeBtnM:hover {
 }
 .setup-input:focus { border-color: var(--accent); background: rgba(255,255,255,0.92); box-shadow: 0 0 0 3px rgba(244,121,58,0.10); }
 
-/* ── JIRA MODAL ── */
-.jira-modal {
-  position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(0.96);
-  width: 92%; max-width: 440px; max-height: 86vh; overflow-y: auto;
-  background: rgba(255,255,255,0.92); border: 1px solid var(--glass-border); border-radius: var(--radius);
-  box-shadow: var(--glass-shadow-hover); backdrop-filter: blur(28px) saturate(180%); -webkit-backdrop-filter: blur(28px) saturate(180%);
-  z-index: 201; display: none; opacity: 0;
-  transition: opacity .2s ease, transform .2s cubic-bezier(.34,1.4,.64,1);
-}
-.jira-modal.show { display: block; opacity: 1; transform: translate(-50%,-50%) scale(1); }
-.connector-icon { opacity: 0.35; filter: grayscale(1); transition: all .15s; display: inline-flex; align-items: center; justify-content: center; }
-.connector-icon:hover { opacity: 0.7; }
-.connector-icon.active { opacity: 1; filter: none; }
-.brand-badge {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 20px; height: 20px; border-radius: 5px; flex-shrink: 0;
-  font-size: 11px; font-weight: 800; color: #fff; font-family: 'Inter', system-ui, sans-serif;
-  line-height: 1;
-}
-.brand-badge.jira { background: linear-gradient(135deg, #2684FF, #0052CC); }
-.brand-badge.confluence { background: linear-gradient(135deg, #4FCAFF, #2684FF); }
-.brand-icon { display: inline-flex; align-items: center; gap: 7px; }
-body.dark .jira-modal { background: rgba(30,36,44,0.92); }
-.jira-modal-header {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 16px 18px; font-weight: 700; font-size: 14px; border-bottom: 1px solid var(--border);
-}
-.jira-modal-body { padding: 16px 18px; }
-.jira-modal-hint { font-size: 11.5px; color: var(--text-xs); line-height: 1.5; margin-top: 12px; }
-.jira-modal-footer {
-  display: flex; justify-content: flex-end; gap: 8px;
-  padding: 14px 18px; border-top: 1px solid var(--border);
-}
-.jira-modal-footer .btn-sm,
-.jira-modal-footer .btn-create {
-  width: auto; margin-top: 0; padding: 9px 18px; font-size: 13px;
-  border-radius: var(--radius-sm); line-height: 1.2;
-}
 .setup-input::placeholder { color: var(--text-xs); font-weight: 400; }
 
 /* type selector */
@@ -646,10 +608,6 @@ body.dark .btn-timer.active { background: var(--danger); border-color: var(--dan
 
 @keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
 </style>
-<script>
-  const _t = localStorage.getItem('ba-theme');
-  if (_t === 'dark') document.addEventListener('DOMContentLoaded', () => document.body.classList.add('dark'));
-</script>
 </head>
 <body>
 
@@ -657,56 +615,6 @@ body.dark .btn-timer.active { background: var(--danger); border-color: var(--dan
 <div class="grain"></div>
 
 <div class="overlay" id="overlay" onclick="closeOverlays()"></div>
-
-<div class="overlay" id="jiraOverlay" onclick="closeJiraSettings()" style="z-index:200"></div>
-<div class="jira-modal" id="jiraModal">
-  <div class="jira-modal-header">
-    <span class="brand-icon"><span class="brand-badge jira">J</span> Подключение к Jira</span>
-    <button class="btn-icon" onclick="closeJiraSettings()" title="Закрыть">×</button>
-  </div>
-  <div class="jira-modal-body">
-    <label class="form-label">Адрес Jira (например your-company.atlassian.net)</label>
-    <input class="setup-input" id="jiraSite" placeholder="your-company.atlassian.net">
-    <label class="form-label" style="margin-top:10px">Email учётной записи</label>
-    <input class="setup-input" id="jiraEmail" placeholder="name@company.com">
-    <label class="form-label" style="margin-top:10px">API-токен</label>
-    <input class="setup-input" id="jiraToken" type="password" placeholder="API token (id.atlassian.com/manage-profile/security/api-tokens)">
-    <label class="form-label" style="margin-top:10px">Ключ проекта по умолчанию</label>
-    <input class="setup-input" id="jiraProject" placeholder="например PROJ">
-    <label class="form-label" style="margin-top:10px">CORS-прокси (опционально)</label>
-    <input class="setup-input" id="jiraProxy" placeholder="https://your-worker.workers.dev">
-    <p class="jira-modal-hint">Токен хранится только локально в этом браузере (localStorage). Jira Cloud блокирует прямые запросы из браузера (CORS) — укажи адрес прокси, иначе запрос не пройдёт. Свой бесплатный прокси можно развернуть за 2 минуты: <a href="https://github.com/DenisSadykov/jira-cors-proxy-for-bsa-toolkit" target="_blank" rel="noopener">инструкция на GitHub</a>.</p>
-  </div>
-  <div class="jira-modal-footer">
-    <button class="btn-sm" onclick="closeJiraSettings()">Отмена</button>
-    <button class="btn-create" onclick="saveJiraConfig()">Сохранить</button>
-  </div>
-</div>
-
-<div class="overlay" id="confluenceOverlay" onclick="closeConfluenceSettings()" style="z-index:200"></div>
-<div class="jira-modal" id="confluenceModal">
-  <div class="jira-modal-header">
-    <span><span class="brand-icon"><span class="brand-badge confluence">C</span> Подключение к Confluence</span></span>
-    <button class="btn-icon" onclick="closeConfluenceSettings()" title="Закрыть">×</button>
-  </div>
-  <div class="jira-modal-body">
-    <label class="form-label">Адрес Confluence (например your-company.atlassian.net)</label>
-    <input class="setup-input" id="confSite" placeholder="your-company.atlassian.net">
-    <label class="form-label" style="margin-top:10px">Email учётной записи</label>
-    <input class="setup-input" id="confEmail" placeholder="name@company.com">
-    <label class="form-label" style="margin-top:10px">API-токен</label>
-    <input class="setup-input" id="confToken" type="password" placeholder="API token (id.atlassian.com/manage-profile/security/api-tokens)">
-    <label class="form-label" style="margin-top:10px">ID пространства (Space ID)</label>
-    <input class="setup-input" id="confSpace" placeholder="например 65567">
-    <label class="form-label" style="margin-top:10px">CORS-прокси (опционально)</label>
-    <input class="setup-input" id="confProxy" placeholder="https://your-worker.workers.dev">
-    <p class="jira-modal-hint">Email и API-токен берутся из того же Atlassian-аккаунта, что и для Jira (создать токен: <a href="https://id.atlassian.com/manage-profile/security/api-tokens" target="_blank" rel="noopener">id.atlassian.com</a>). Space ID (числовой) можно найти через <code>GET /wiki/api/v2/spaces?keys=КЛЮЧ</code> или в URL пространства. Токен хранится только локально в этом браузере (localStorage) и никуда не отправляется, кроме самого Confluence.</p><p class="jira-modal-hint">Confluence Cloud блокирует прямые запросы из браузера (CORS), поэтому нужен адрес прокси — без него запрос не пройдёт. Подходит тот же прокси, что и для Jira (он работает с любыми адресами вида <code>*.atlassian.net</code>, включая Confluence). Разверни свой бесплатный прокси за 2 минуты: <a href="https://github.com/DenisSadykov/jira-cors-proxy-for-bsa-toolkit" target="_blank" rel="noopener">инструкция на GitHub</a>.</p>
-  </div>
-  <div class="jira-modal-footer">
-    <button class="btn-sm" onclick="closeConfluenceSettings()">Отмена</button>
-    <button class="btn-create" onclick="saveConfluenceConfig()">Сохранить</button>
-  </div>
-</div>
 
 <div class="app">
 
@@ -734,7 +642,6 @@ body.dark .btn-timer.active { background: var(--danger); border-color: var(--dan
     </div>
     <div class="panel-left-footer" id="panelFooter" style="display:none">
       <button class="btn-footer-sm" onclick="exportAllTasks()"><span class="fi"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>Экспорт в .md</button>
-      <button class="btn-footer-sm" onclick="sendDoneToJira()"><span class="fi"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>Закрытые в Jira</button>
       <button class="btn-footer-sm danger-hover" onclick="clearDoneTasks()"><span class="fi"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span>Удалить закрытые</button>
       <button class="btn-footer-sm danger-hover" onclick="clearAllTasks()"><span class="fi">×</span>Очистить всё</button>
     </div>
@@ -753,9 +660,6 @@ body.dark .btn-timer.active { background: var(--danger); border-color: var(--dan
       <span class="mb-title" id="mobileCrumb">Кастомная заметка</span>
       <button class="btn-icon" id="padBtnMobile" onclick="togglePad()" title="Заметки"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></button>
       <div class="topbar-sep"></div>
-      <button class="btn-icon connector-icon" id="jiraConnIconM" onclick="openJiraSettings()" title="Подключение к Jira"><span class="brand-badge jira">J</span></button>
-      <button class="btn-icon connector-icon" id="confConnIconM" onclick="openConfluenceSettings()" title="Подключение к Confluence"><span class="brand-badge confluence">C</span></button>
-      <div class="topbar-sep"></div>
       <button class="btn-icon" id="themeBtnM" onclick="toggleTheme()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
     </div>
 
@@ -765,9 +669,6 @@ body.dark .btn-timer.active { background: var(--danger); border-color: var(--dan
       <div class="topbar-actions">
         <button class="btn-copy" id="copyBtn" onclick="exportNote()" style="display:none"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Скопировать</button>
         <button class="btn-copy" id="padBtn" onclick="togglePad()" title="Скрачпад"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Скрачпад</button>
-        <div class="topbar-sep"></div>
-        <button class="btn-icon connector-icon" id="jiraConnIcon" onclick="openJiraSettings()" title="Подключение к Jira"><span class="brand-badge jira">J</span></button>
-        <button class="btn-icon connector-icon" id="confConnIcon" onclick="openConfluenceSettings()" title="Подключение к Confluence"><span class="brand-badge confluence">C</span></button>
         <div class="topbar-sep"></div>
         <button class="btn-icon" id="themeBtn" onclick="toggleTheme()">
           <svg id="iconMoon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -802,12 +703,12 @@ body.dark .btn-timer.active { background: var(--danger); border-color: var(--dan
 
 <div class="toast" id="toast"></div>
 
+<script src="storage.js"></script>
 <script>
 // ══ THEME ══
 function toggleTheme() {
   document.body.classList.toggle('dark');
-  const dark = document.body.classList.contains('dark');
-  localStorage.setItem('ba-theme', dark ? 'dark' : 'light');
+  FolderStore.setTheme(document.body.classList.contains('dark') ? 'dark' : 'light');
   updateThemeIcons();
 }
 function updateThemeIcons() {
@@ -817,9 +718,8 @@ function updateThemeIcons() {
     if (el) el.style.display = (i===0 && !dark)||(i===1 && dark) ? 'block' : 'none';
   });
 }
-if (localStorage.getItem('ba-theme') === 'dark') {
-  document.body.classList.add('dark');
-}
+// Тема из settings.json: storage.js вешает класс на body сам — здесь синхронизируем иконки
+FolderStore.on('theme', updateThemeIcons);
 document.addEventListener('DOMContentLoaded', updateThemeIcons);
 
 // ══ SCRATCHPAD ══
@@ -838,19 +738,21 @@ function togglePad() {
 }
 function savePad() {
   const val = document.getElementById('padTextarea').value;
-  localStorage.setItem('ba-scratch', val);
+  _doc.scratch = val;
   const wc = val.trim().split(/\s+/).filter(Boolean).length;
   const h = document.getElementById('padHint');
   if (h) h.textContent = wc ? wc + ' сл.' : '';
+  scheduleSave();
 }
 function clearPad() {
   if (!confirm('Очистить скрачпад?')) return;
   document.getElementById('padTextarea').value = '';
-  localStorage.removeItem('ba-scratch');
+  _doc.scratch = '';
   document.getElementById('padHint').textContent = '';
+  flushSaveNow();
 }
 function loadPad() {
-  const val = localStorage.getItem('ba-scratch') || '';
+  const val = _doc.scratch || '';
   document.getElementById('padTextarea').value = val;
   const wc = val.trim().split(/\s+/).filter(Boolean).length;
   const h = document.getElementById('padHint');
@@ -961,8 +863,8 @@ let selectedType = '';
 let timerInterval = null, timerSeconds = 0, timerRunning = false;
 // per-task timer storage: { [taskId]: { seconds, running } }
 let taskTimers = {};
-function saveTimers() { localStorage.setItem('ba-timers', JSON.stringify(taskTimers)); }
-function loadTimers() { try { taskTimers = JSON.parse(localStorage.getItem('ba-timers')) || {}; } catch { taskTimers = {}; } }
+function saveTimers() { scheduleSave(); }
+function loadTimers() { taskTimers = (typeof _doc.timers === 'object' && _doc.timers) ? _doc.timers : {}; }
 function flushTimerToTask(id) {
   if (!id) return;
   if (timerSeconds > 0 || timerRunning) {
@@ -996,15 +898,46 @@ const SECTION_DEFAULTS = { qa: true, criteria: true, decisions: true, risks: fal
 
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
 
-// ══ PERSIST ══
-function saveTasks() { localStorage.setItem('ba-tasks', JSON.stringify(tasks)); }
-function loadTasks() {
-  try { tasks = JSON.parse(localStorage.getItem('ba-tasks')) || []; } catch { tasks = []; }
+// ══ PERSIST: файл custom.json в подключённой папке (FolderStore, storage.js) ══
+// Сырое состояние страницы (4 раздела), без служебной обёртки — файл = единственный источник истины.
+const FILE_NAME = 'custom.json';
+let _saveTimer = null;
+let _doc = { tasks: [], sections: {}, timers: {}, scratch: '' };
+
+function buildDoc() {
+  _doc.tasks = tasks;
+  _doc.sections = sectionStates;
+  _doc.timers = taskTimers;
+  const pad = document.getElementById('padTextarea');
+  _doc.scratch = pad ? pad.value : '';
+  return _doc;
 }
-function saveSections() { localStorage.setItem('ba-sections', JSON.stringify(sectionStates)); }
-function loadSections() {
-  try { sectionStates = JSON.parse(localStorage.getItem('ba-sections')) || {}; } catch { sectionStates = {}; }
+// Автосохранение с дебаунсом ~1 с (не на каждый символ).
+function scheduleSave() {
+  if (!FolderStore.handle) return;
+  if (_saveTimer) clearTimeout(_saveTimer);
+  _saveTimer = setTimeout(flushSave, 1000);
 }
+function flushSave() {
+  if (!_saveTimer) return;
+  _saveTimer = null;
+  if (!FolderStore.handle) return;
+  FolderStore.writeFile(FILE_NAME, JSON.stringify(buildDoc(), null, 2))
+    .catch(e => console.error('custom.json: не удалось сохранить', e));
+}
+function flushSaveNow() {
+  if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; }
+  if (!FolderStore.handle) return;
+  FolderStore.writeFile(FILE_NAME, JSON.stringify(buildDoc(), null, 2))
+    .catch(e => console.error('custom.json: не удалось сохранить', e));
+}
+// Best-effort: не терять последние секунды при закрытии/переходе вкладки.
+window.addEventListener('pagehide', flushSave);
+
+function saveTasks() { scheduleSave(); }
+function loadTasks() { tasks = Array.isArray(_doc.tasks) ? _doc.tasks : []; }
+function saveSections() { scheduleSave(); }
+function loadSections() { sectionStates = (typeof _doc.sections === 'object' && _doc.sections) ? _doc.sections : {}; }
 function getSectionState(taskId, key) {
   if (!sectionStates[taskId]) sectionStates[taskId] = {};
   if (sectionStates[taskId][key] === undefined) return SECTION_DEFAULTS[key] ?? true;
@@ -1022,7 +955,30 @@ function toggleSection(taskId, key) {
 }
 
 // ══ INIT ══
-document.addEventListener('DOMContentLoaded', () => {
+async function loadAllFromDisk() {
+  if (!FolderStore.handle) return; // папка не подключена — без файла
+  try {
+    const f = await FolderStore.readFile(FILE_NAME);
+    const d = JSON.parse(f.text);
+    if (d && typeof d === 'object') {
+      _doc = {
+        tasks: Array.isArray(d.tasks) ? d.tasks : [],
+        sections: (d.sections && typeof d.sections === 'object') ? d.sections : {},
+        timers: (d.timers && typeof d.timers === 'object') ? d.timers : {},
+        scratch: typeof d.scratch === 'string' ? d.scratch : ''
+      };
+    }
+  } catch {} // файла нет или он битый
+}
+document.addEventListener('DOMContentLoaded', async () => {
+  await FolderStore.whenReady();
+  // Внешнее изменение файла: «перечитать» — пересобрать страницу из файла,
+  // «перезаписать» — сразу записать текущее состояние страницы поверх.
+  FolderStore.setConflictResolver(FILE_NAME, {
+    reload: () => location.reload(),
+    overwrite: flushSaveNow
+  });
+  await loadAllFromDisk();
   loadTasks();
   loadSections();
   loadTimers();
@@ -1342,13 +1298,6 @@ function renderWorkView(task) {
               <button onclick="copyTaskPlain('${task.id}')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Только текст</button>
               <button onclick="copyTaskWithAI('${task.id}')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px"><path d="M12 3l1.9 4.6L18.5 9.5 13.9 11.4 12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 14l.8 2 .2.8.8.2 2 .8-2 .8-.8.2-.2.8-.8 2-.8-2-.2-.8-.8-.2-2-.8 2-.8.8-.2.2-.8z"/></svg>С промптом для ИИ</button>
               <button onclick="downloadTaskMd('${task.id}')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Скачать .md</button>
-            </div>
-          </div>
-          <div class="copy-menu-wrap">
-            <button class="btn-sm" onclick="toggleSendMenu('${task.id}')" title="Отправить задачу"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>Отправить</button>
-            <div class="copy-menu" id="sendMenu-${task.id}">
-              <button onclick="sendToJira('${task.id}')" class="brand-icon"><span class="brand-badge jira">J</span> В Jira</button>
-              <button onclick="sendToConfluence('${task.id}')" class="brand-icon"><span class="brand-badge confluence">C</span> В Confluence</button>
             </div>
           </div>
           <button class="btn-sm" onclick="duplicateTask('${task.id}')" title="Создать копию задачи">⧉ Дублировать</button>
@@ -1678,9 +1627,6 @@ function closeOneMenu(el) {
 function toggleCopyMenu(taskId) {
   toggleMenu('copyMenu-'+taskId, `toggleCopyMenu('${taskId}')`);
 }
-function toggleSendMenu(taskId) {
-  toggleMenu('sendMenu-'+taskId, `toggleSendMenu('${taskId}')`);
-}
 function closeCopyMenus() {
   document.querySelectorAll('.copy-menu.show').forEach(closeOneMenu);
 }
@@ -1752,275 +1698,6 @@ function buildNoteText(task) {
   if (task.notes.trim()) text += `ЗАМЕТКИ:\n${task.notes.trim()}\n`;
 
   return text;
-}
-
-// ══ ADF (Atlassian Document Format) for Jira description ══
-function adfText(s, marks) {
-  return marks ? { type:'text', text:s, marks } : { type:'text', text:s };
-}
-function adfPara(children) { return { type:'paragraph', content: children }; }
-function adfHeading(text, level=3) { return { type:'heading', attrs:{level}, content:[adfText(text)] }; }
-function adfBulletList(items) {
-  return { type:'bulletList', content: items.map(it => ({ type:'listItem', content:[adfPara([adfText(it)])] })) };
-}
-function adfTaskList(items) {
-  return { type:'taskList', attrs:{ localId: 'tl-'+Math.random().toString(36).slice(2) }, content: items.map(it => ({
-    type:'taskItem',
-    attrs: { localId: 'ti-'+Math.random().toString(36).slice(2), state: it.done ? 'DONE' : 'TODO' },
-    content: [adfText(it.text)]
-  })) };
-}
-
-function buildJiraADF(task) {
-  const tpl = TEMPLATES[task.type] || TEMPLATES.general;
-  const content = [];
-
-  // Summary panel
-  const meta = [adfText(`Тип: ${tpl.label}   ·   Статус: ${statusLabel(task.status)}   ·   Дата: ${new Date().toLocaleDateString('ru-RU')}`, [{type:'em'}])];
-  const m = Math.floor(timerSeconds/60), s = timerSeconds%60;
-  if (timerSeconds > 0) meta.push(adfText(`   ·   Время встречи: ${m}м ${s}с`, [{type:'em'}]));
-  content.push({ type:'panel', attrs:{ panelType:'note' }, content:[adfPara(meta)] });
-
-  if (task.questions.length) {
-    content.push(adfHeading('💬 Вопросы и ответы'));
-    content.push(adfTaskList(task.questions.map(q => ({ text: q.answer ? `${q.text} — ${q.answer}` : q.text, done: q.done }))));
-  }
-  if (task.criteria.length) {
-    content.push(adfHeading('◆ Критерии приёмки'));
-    content.push(adfBulletList(task.criteria.map(c=>c.text)));
-  }
-  if (task.decisions.length) {
-    content.push(adfHeading('✅ Решения'));
-    content.push(adfBulletList(task.decisions.map(d=>d.text)));
-  }
-  if (task.risks.length) {
-    content.push(adfHeading('⚠️ Риски'));
-    content.push(adfBulletList(task.risks.map(r=>r.text)));
-  }
-  if (task.tails.length) {
-    content.push(adfHeading('🔗 Хвосты'));
-    content.push(adfBulletList(task.tails.map(tl => [tl.who,tl.what,tl.when].filter(Boolean).join(' — ')).filter(Boolean)));
-  }
-  if (task.deps.length) {
-    content.push(adfHeading('🔀 Зависимости'));
-    content.push(adfBulletList(task.deps.map(d=>d.text)));
-  }
-  if (task.notes.trim()) {
-    content.push(adfHeading('📝 Заметки'));
-    task.notes.trim().split('\n').forEach(line => content.push(adfPara(line ? [adfText(line)] : [])));
-  }
-
-  if (content.length === 1) content.push(adfPara([adfText('Заметка создана в BA Toolkit.')]));
-
-  return { type:'doc', version:1, content };
-}
-
-// ══ JIRA INTEGRATION ══
-function getJiraConfig() {
-  try { return JSON.parse(localStorage.getItem('ba-jira-config')) || {}; }
-  catch(e) { return {}; }
-}
-function openJiraSettings() {
-  const cfg = getJiraConfig();
-  document.getElementById('jiraSite').value = cfg.site || '';
-  document.getElementById('jiraEmail').value = cfg.email || '';
-  document.getElementById('jiraToken').value = cfg.token || '';
-  document.getElementById('jiraProject').value = cfg.project || '';
-  document.getElementById('jiraProxy').value = cfg.proxy || '';
-  document.getElementById('jiraOverlay').classList.add('show');
-  document.getElementById('jiraModal').classList.add('show');
-}
-function closeJiraSettings() {
-  document.getElementById('jiraOverlay').classList.remove('show');
-  document.getElementById('jiraModal').classList.remove('show');
-}
-function saveJiraConfig() {
-  let site = document.getElementById('jiraSite').value.trim().replace(/^https?:\/\//,'').replace(/\/$/,'');
-  const cfg = {
-    site,
-    email: document.getElementById('jiraEmail').value.trim(),
-    token: document.getElementById('jiraToken').value.trim(),
-    project: document.getElementById('jiraProject').value.trim().toUpperCase(),
-    proxy: document.getElementById('jiraProxy').value.trim().replace(/\/$/,'')
-  };
-  localStorage.setItem('ba-jira-config', JSON.stringify(cfg));
-  closeJiraSettings();
-  updateConnectorIcons();
-  showToast('Настройки Jira сохранены ✓');
-}
-
-async function sendToJira(taskId) {
-  closeCopyMenus();
-  const task = tasks.find(t=>t.id===taskId);
-  if (!task) return;
-  const cfg = getJiraConfig();
-  if (!cfg.site || !cfg.email || !cfg.token || !cfg.project) {
-    showToast('Сначала настрой подключение к Jira');
-    openJiraSettings();
-    return;
-  }
-
-  showToast('Отправка в Jira...');
-  const result = await createJiraIssue(task, cfg);
-  if (result.ok) {
-    showToast(`Создано: ${result.key} ✓`);
-    window.open(`https://${cfg.site}/browse/${result.key}`, '_blank');
-  } else {
-    showToast(result.error);
-  }
-}
-
-async function createJiraIssue(task, cfg) {
-  const auth = btoa(`${cfg.email}:${cfg.token}`);
-  const body = {
-    fields: {
-      project: { key: cfg.project },
-      summary: task.name || 'Заметка из BA Toolkit',
-      issuetype: { name: 'Task' },
-      description: buildJiraADF(task)
-    }
-  };
-
-  try {
-    const targetUrl = `https://${cfg.site}/rest/api/3/issue`;
-    const url = cfg.proxy ? `${cfg.proxy}/?url=${encodeURIComponent(targetUrl)}` : targetUrl;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Basic ${auth}`,
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      },
-      body: JSON.stringify(body)
-    });
-    const data = await res.json();
-    if (res.ok && data.key) return { ok: true, key: data.key };
-    return { ok: false, error: 'Ошибка Jira: ' + (data.errorMessages?.[0] || (data.errors ? JSON.stringify(data.errors) : res.status)) };
-  } catch (e) {
-    return { ok: false, error: cfg.proxy ? 'Не удалось подключиться (прокси/сеть)' : 'Не удалось подключиться напрямую — нужен CORS-прокси, см. настройки' };
-  }
-}
-
-// ══ CONFLUENCE ══
-function getConfluenceConfig() {
-  try { return JSON.parse(localStorage.getItem('ba-confluence-config')) || {}; }
-  catch(e) { return {}; }
-}
-function openConfluenceSettings() {
-  const cfg = getConfluenceConfig();
-  const jiraCfg = getJiraConfig();
-  document.getElementById('confSite').value = cfg.site || jiraCfg.site || '';
-  document.getElementById('confEmail').value = cfg.email || jiraCfg.email || '';
-  document.getElementById('confToken').value = cfg.token || jiraCfg.token || '';
-  document.getElementById('confSpace').value = cfg.space || '';
-  document.getElementById('confProxy').value = cfg.proxy || jiraCfg.proxy || '';
-  document.getElementById('confluenceOverlay').classList.add('show');
-  document.getElementById('confluenceModal').classList.add('show');
-}
-function closeConfluenceSettings() {
-  document.getElementById('confluenceOverlay').classList.remove('show');
-  document.getElementById('confluenceModal').classList.remove('show');
-}
-function saveConfluenceConfig() {
-  let site = document.getElementById('confSite').value.trim().replace(/^https?:\/\//,'').replace(/\/$/,'');
-  const cfg = {
-    site,
-    email: document.getElementById('confEmail').value.trim(),
-    token: document.getElementById('confToken').value.trim(),
-    space: document.getElementById('confSpace').value.trim(),
-    proxy: document.getElementById('confProxy').value.trim().replace(/\/$/,'')
-  };
-  localStorage.setItem('ba-confluence-config', JSON.stringify(cfg));
-  closeConfluenceSettings();
-  updateConnectorIcons();
-  showToast('Настройки Confluence сохранены ✓');
-}
-
-async function sendToConfluence(taskId) {
-  closeCopyMenus();
-  const task = tasks.find(t=>t.id===taskId);
-  if (!task) return;
-  const cfg = getConfluenceConfig();
-  if (!cfg.site || !cfg.email || !cfg.token || !cfg.space) {
-    showToast('Сначала настрой подключение к Confluence');
-    openConfluenceSettings();
-    return;
-  }
-
-  showToast('Отправка в Confluence...');
-  const result = await createConfluencePage(task, cfg);
-  if (result.ok) {
-    showToast('Страница создана ✓');
-    window.open(`https://${cfg.site}/wiki${result.link}`, '_blank');
-  } else {
-    showToast(result.error);
-  }
-}
-
-async function createConfluencePage(task, cfg) {
-  const auth = btoa(`${cfg.email}:${cfg.token}`);
-  const body = {
-    spaceId: cfg.space,
-    status: 'current',
-    title: `${task.name || 'Заметка из BA Toolkit'} — ${new Date().toLocaleDateString('ru-RU')}`,
-    body: {
-      representation: 'atlas_doc_format',
-      value: JSON.stringify(buildJiraADF(task))
-    }
-  };
-
-  try {
-    const targetUrl = `https://${cfg.site}/wiki/api/v2/pages`;
-    const url = cfg.proxy ? `${cfg.proxy}/?url=${encodeURIComponent(targetUrl)}` : targetUrl;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Basic ${auth}`,
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      },
-      body: JSON.stringify(body)
-    });
-    const data = await res.json();
-    if (res.ok && data.id) return { ok: true, link: data._links?.webui || `/pages/${data.id}` };
-    return { ok: false, error: 'Ошибка Confluence: ' + (data.errors?.[0]?.title || data.message || res.status) };
-  } catch (e) {
-    return { ok: false, error: cfg.proxy ? 'Не удалось подключиться (прокси/сеть)' : 'Не удалось подключиться напрямую — нужен CORS-прокси, см. настройки' };
-  }
-}
-
-function updateConnectorIcons() {
-  const jiraCfg = getJiraConfig();
-  const confCfg = getConfluenceConfig();
-  const jiraOk = !!(jiraCfg.site && jiraCfg.email && jiraCfg.token && jiraCfg.project);
-  const confOk = !!(confCfg.site && confCfg.email && confCfg.token && confCfg.space);
-  ['jiraConnIcon','jiraConnIconM'].forEach(id => document.getElementById(id)?.classList.toggle('active', jiraOk));
-  ['confConnIcon','confConnIconM'].forEach(id => document.getElementById(id)?.classList.toggle('active', confOk));
-}
-document.addEventListener('DOMContentLoaded', updateConnectorIcons);
-
-async function sendDoneToJira() {
-  const cfg = getJiraConfig();
-  if (!cfg.site || !cfg.email || !cfg.token || !cfg.project) {
-    showToast('Сначала настрой подключение к Jira');
-    openJiraSettings();
-    return;
-  }
-  const done = tasks.filter(t => t.status === 'done');
-  if (!done.length) { showToast('Нет задач со статусом «Закрыто»'); return; }
-
-  const keys = [];
-  const errors = [];
-  for (const task of done) {
-    showToast(`Отправка в Jira... (${keys.length + errors.length + 1}/${done.length})`);
-    const result = await createJiraIssue(task, cfg);
-    if (result.ok) keys.push(result.key);
-    else errors.push(task.name || '?');
-  }
-
-  if (keys.length && !errors.length) showToast(`Создано задач: ${keys.length} ✓ (${keys.join(', ')})`);
-  else if (keys.length) showToast(`Создано: ${keys.join(', ')}. Ошибки: ${errors.join(', ')}`);
-  else showToast('Не удалось отправить ни одной задачи');
 }
 
 function exportAllTasks() {

@@ -185,10 +185,6 @@ code { font-family: 'SF Mono', ui-monospace, Menlo, monospace; font-size: 12.5px
     <a href="#problem">Встреча по проблеме</a>
     <a href="#grooming">Груминг бэклога</a>
     <a href="#custom">Произвольная заметка</a>
-    <div class="toc-group">Интеграции</div>
-    <a href="#proxy">CORS-прокси</a>
-    <a href="#jira">Подключение Jira</a>
-    <a href="#confluence">Подключение Confluence</a>
     <a href="#export">Экспорт результата</a>
     <div class="toc-group">Помощь</div>
     <a href="#faq">Частые проблемы</a>
@@ -197,7 +193,7 @@ code { font-family: 'SF Mono', ui-monospace, Menlo, monospace; font-size: 12.5px
   <main class="content">
     <h1>Руководство по BA Toolkit</h1>
     <p class="lead">Набор браузерных инструментов для бизнес-аналитика: от формулировки проблемы
-    до груминга задач и выгрузки в Jira / Confluence. Всё работает локально — без установки и без сервера.</p>
+    до груминга задач и экспорта результата в .md. Всё работает локально — без установки и без сервера.</p>
 
     <section id="start">
       <h2>С чего начать</h2>
@@ -211,9 +207,9 @@ code { font-family: 'SF Mono', ui-monospace, Menlo, monospace; font-size: 12.5px
       </ul>
       <div class="note">
         <span class="callout-label">Как хранятся данные</span>
-        Всё, что ты вводишь, сохраняется только в твоём браузере (localStorage). Можно закрыть вкладку
-        и вернуться позже — данные останутся. Но на другом устройстве их не будет: синхронизации между
-        устройствами пока нет.
+        Всё, что ты вводишь, сохраняется в подключённую папку на твоём компьютере (JSON-файлы).
+        Можно закрыть вкладку и вернуться позже — данные останутся в папке. На другом устройстве
+        их не будет, пока не подключишь эту же папку.
       </div>
     </section>
 
@@ -240,7 +236,7 @@ code { font-family: 'SF Mono', ui-monospace, Menlo, monospace; font-size: 12.5px
         <li>Заполни шапку: название фичи, стейкхолдер, команда, кто принимает решение.</li>
         <li>Раскрывай шаги по очереди, отмечай галочками проработанные вопросы.</li>
         <li>Справа автоматически собирается итоговый конспект.</li>
-        <li>В конце — скопируй результат или отправь в Jira / Confluence.</li>
+        <li>В конце — скопируй результат или экспортируй его в .md.</li>
       </ol>
       <div class="note"><span class="callout-label">Совет</span>
       Таймер вверху помогает держать встречу в рамках — включи его в начале разговора.</div>
@@ -263,7 +259,7 @@ code { font-family: 'SF Mono', ui-monospace, Menlo, monospace; font-size: 12.5px
       Сначала выбери уровень критичности (P1 / P2 / P3) — от него зависит срочность реакции.</p>
       <ul>
         <li>Структура ведёт от симптомов к гипотезам причин и решению.</li>
-        <li>Результат можно отправить как описание задачи в Jira.</li>
+        <li>Результат можно скопировать или выгрузить в .md, чтобы вставить в описание задачи.</li>
       </ul>
     </section>
 
@@ -273,65 +269,14 @@ code { font-family: 'SF Mono', ui-monospace, Menlo, monospace; font-size: 12.5px
       решения, хвосты (что осталось выяснить), оценка.</p>
       <ul>
         <li>Каждой задаче можно выставить исход: готова / нужна встреча / в бэклог.</li>
-        <li>Готовые задачи можно пачкой отправить в Jira.</li>
+        <li>Готовые задачи можно выгрузить в .md.</li>
       </ul>
     </section>
 
     <section id="custom">
       <h2>Произвольная заметка</h2>
       <p>Гибкий формат для всего, что не укладывается в другие шаблоны. Создавай задачи, задавай свои вопросы,
-      веди заметки в свободной форме. Поддерживает статусы, скратчпад и тот же экспорт в Jira / Confluence.</p>
-    </section>
-
-    <section id="proxy">
-      <h2>CORS-прокси — зачем он нужен</h2>
-      <p>Jira и Confluence в облаке (Atlassian Cloud) <strong>не разрешают</strong> браузеру обращаться к ним напрямую
-      из стороннего веб-приложения — это блокирует механизм безопасности CORS. Поэтому между BA Toolkit и Atlassian
-      нужен маленький посредник — прокси, который ты разворачиваешь у себя за пару минут.</p>
-      <div class="ok"><span class="callout-label">Важно про безопасность</span>
-      Прокси разворачивается в <strong>твоём</strong> аккаунте Cloudflare и работает только с адресами
-      <code>*.atlassian.net</code>. Он ничего не логирует и не хранит — ни токены, ни данные. Один и тот же прокси
-      подходит и для Jira, и для Confluence.</div>
-      <p>Развернуть бесплатно (выбери один способ):</p>
-      <ol class="steps">
-        <li><strong>Через GitHub</strong> — кнопка «Deploy to Cloudflare Workers» форкнет репозиторий и настроит автодеплой.</li>
-        <li><strong>Без GitHub</strong> — создай Worker вручную из шаблона «Hello World», вставь код из <code>src/index.js</code>, нажми «Save and Deploy».</li>
-      </ol>
-      <p>Полная инструкция со скриншотами и кнопками — в репозитории
-      <a href="https://github.com/DenisSadykov/jira-cors-proxy-for-bsa-toolkit" target="_blank" rel="noopener">jira-cors-proxy-for-bsa-toolkit</a>.
-      После деплоя ты получишь адрес вида <code>https://jira-cors-proxy.&lt;аккаунт&gt;.workers.dev</code> — он понадобится ниже.</p>
-    </section>
-
-    <section id="jira">
-      <h2>Подключение к Jira</h2>
-      <p>Нажми значок <strong>J</strong> в шапке любого инструмента и заполни:</p>
-      <ol class="steps">
-        <li><strong>Адрес Jira</strong> — твой сайт Atlassian, например <code>your-company.atlassian.net</code> (без <code>https://</code>).</li>
-        <li><strong>Email</strong> — почта твоей учётной записи Atlassian.</li>
-        <li><strong>API-токен</strong> — создай на <a href="https://id.atlassian.com/manage-profile/security/api-tokens" target="_blank" rel="noopener">id.atlassian.com</a> → «Create API token». Скопируй сразу — потом он не покажется.</li>
-        <li><strong>Код проекта</strong> — короткий префикс задач, например <code>PROJ</code> (виден в ключах задач: <code>PROJ-123</code>).</li>
-        <li><strong>Proxy URL</strong> — адрес прокси из раздела выше.</li>
-      </ol>
-      <p>Нажми «Сохранить». Значок <strong>J</strong> станет активным — подключение готово.</p>
-      <div class="note"><span class="callout-label">Где хранится токен</span>
-      Только в localStorage твоего браузера. Он отправляется напрямую в Jira (через твой прокси) и больше никуда.</div>
-    </section>
-
-    <section id="confluence">
-      <h2>Подключение к Confluence</h2>
-      <p>Нажми значок <strong>C</strong> в шапке. Email и API-токен — те же, что и для Jira (можно использовать один токен). Отличие — нужен <strong>Space ID</strong> пространства, куда создавать страницы.</p>
-      <h3>Как найти Space ID</h3>
-      <p>Space ID — это числовой идентификатор пространства (не буквенный ключ). Самый надёжный способ:</p>
-      <ol class="steps">
-        <li>Открой в браузере, где ты авторизован в Confluence, адрес:<br>
-          <code>https://&lt;твой-сайт&gt;.atlassian.net/wiki/api/v2/spaces</code></li>
-        <li>В ответе (JSON) найди нужное пространство по полю <code>"name"</code> или <code>"key"</code>.</li>
-        <li>Рядом будет поле <code>"id"</code> с числом — это и есть Space ID.</li>
-      </ol>
-      <div class="warn"><span class="callout-label">Если список пуст</span>
-      Ответ <code>{"results":[]}</code> означает, что у тебя ещё нет ни одного пространства. Создай его на странице
-      <code>/wiki/spaces</code> кнопкой «Создать раздел», затем повтори запрос.</div>
-      <p>Заполни поля (адрес, email, токен, Space ID, Proxy URL) и нажми «Сохранить».</p>
+      веди заметки в свободной форме. Поддерживает статусы, скратчпад и экспорт в .md.</p>
     </section>
 
     <section id="export">
@@ -341,47 +286,29 @@ code { font-family: 'SF Mono', ui-monospace, Menlo, monospace; font-size: 12.5px
         <li><strong>Копировать</strong> — простой текст в буфер обмена.</li>
         <li><strong>С промптом для ИИ</strong> — тот же конспект плюс готовый запрос, чтобы вставить в ChatGPT / Claude и попросить проанализировать или дописать.</li>
         <li><strong>Скачать .md</strong> — выгрузка в Markdown-файл для вики или заметок.</li>
-        <li><strong>В Jira</strong> — создаёт задачу с конспектом в теле (нужно подключение).</li>
-        <li><strong>В Confluence</strong> — создаёт страницу в выбранном пространстве (нужно подключение).</li>
       </ul>
     </section>
 
     <section id="faq">
       <h2>Частые проблемы</h2>
 
-      <p class="faq-q">Нажимаю «В Jira», но ничего не происходит / ошибка сети</p>
-      <p>Скорее всего не указан Proxy URL или прокси не развёрнут. Браузер не может ходить в Atlassian напрямую —
-      проверь раздел <a href="#proxy">CORS-прокси</a> и поле Proxy URL в настройках подключения.</p>
-
-      <p class="faq-q">Ошибка 401 / 403 при отправке</p>
-      <p>Неверный email или API-токен, либо у токена нет прав на проект/пространство. Перевыпусти токен на
-      <a href="https://id.atlassian.com/manage-profile/security/api-tokens" target="_blank" rel="noopener">id.atlassian.com</a>
-      и проверь, что email совпадает с аккаунтом.</p>
-
-      <p class="faq-q">Ошибка 403 «only *.atlassian.net is allowed»</p>
-      <p>В адресе сайта опечатка или указан не тот домен. Прокси по соображениям безопасности работает только с адресами
-      <code>*.atlassian.net</code> — проверь поле «Адрес».</p>
-
-      <p class="faq-q">Confluence: «не удалось создать страницу»</p>
-      <p>Чаще всего неверный Space ID (нужно <em>число</em>, а не буквенный ключ) или у тебя нет прав на запись в это пространство.
-      См. <a href="#confluence">как найти Space ID</a>.</p>
-
       <p class="faq-q">Открыл инструмент на другом компьютере — данные пропали</p>
-      <p>Это ожидаемо: данные хранятся локально в браузере и между устройствами не синхронизируются. На каждом устройстве
-      настройки и заметки свои.</p>
+      <p>Это ожидаемо: данные живут в подключённой папке, а не в браузере. На другом компьютере подключи
+      ту же папку (или скопируй её) — данные появятся.</p>
 
       <p class="faq-q">Случайно очистил доску / удалил задачу</p>
-      <p>Восстановления нет — данные хранятся только в браузере. Перед очисткой выгружай важное через «Скачать .md».</p>
+      <p>Восстановления нет — данные хранятся в файле подключённой папки. Перед очисткой выгружай важное
+      через «Скачать .md».</p>
     </section>
   </main>
 </div>
 
 <script>
+  // Тема: settings.json через FolderStore (класс на body вешает сам storage.js)
   const tg = document.getElementById('themeToggle');
-  if (localStorage.getItem('ba-theme') === 'dark') document.body.classList.add('dark');
   tg.addEventListener('click', () => {
     document.body.classList.toggle('dark');
-    localStorage.setItem('ba-theme', document.body.classList.contains('dark') ? 'dark' : 'light');
+    FolderStore.setTheme(document.body.classList.contains('dark') ? 'dark' : 'light');
   });
 
   const links = [...document.querySelectorAll('.toc a[href^="#"]')];
@@ -395,5 +322,6 @@ code { font-family: 'SF Mono', ui-monospace, Menlo, monospace; font-size: 12.5px
   }, { rootMargin: '-10% 0px -80% 0px' });
   sections.forEach(s => obs.observe(s));
 </script>
+<script src="storage.js"></script>
 </body>
 </html>
